@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agentic-sdd-workflows
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://gitlab.example.com/gitops/agentic-sdd-workflows.git # repositorio GitOps (exemplo)
+    targetRevision: main
+    path: deploy
+    directory:
+      recurse: true
+      exclude: "argocd/*" # a propria Application nao entra no que ela sincroniza
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sdd
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true]
+  ignoreDifferences:
+    # O KEDA controla o numero de replicas do worker; sem isso o selfHeal brigaria com o ScaledObject.
+    - group: apps
+      kind: Deployment
+      name: worker
+      jsonPointers: [/spec/replicas]

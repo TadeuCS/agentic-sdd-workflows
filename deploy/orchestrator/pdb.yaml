@@ -1,0 +1,11 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: orchestrator
+  namespace: sdd
+spec:
+  # Com 1 replica, minAvailable: 1 travaria o drain de nos; maxUnavailable: 1 permite a manutencao
+  # e passa a proteger de verdade quando o store compartilhado permitir mais replicas.
+  maxUnavailable: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: sdd-orchestrator}
