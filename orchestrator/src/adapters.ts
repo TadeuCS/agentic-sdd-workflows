@@ -34,17 +34,32 @@ export class HttpBusinessRulesAdapter implements BusinessRulesPort {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
 
-  constructor(options: { baseUrl: string; timeoutMs?: number }) {
+  private readonly maxResponseBytes: number;
+
+  constructor(options: { baseUrl: string; timeoutMs?: number; maxResponseBytes?: number }) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, '');
     this.timeoutMs = options.timeoutMs ?? 5000;
+    this.maxResponseBytes = options.maxResponseBytes ?? 1024 * 1024;
   }
 
   async search(query: string): Promise<BusinessRuleRef[]> {
     const url = `${this.baseUrl}/search?${new URLSearchParams({ q: query, top_k: '5' })}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(this.timeoutMs) });
+    // redirect: 'error' impede que um 3xx leve a requisição a outro host (SSRF).
+    const res = await fetch(url, { signal: AbortSignal.timeout(this.timeoutMs), redirect: 'error' });
     if (!res.ok) throw new Error(`Projeto 3 respondeu ${res.status}`);
-    const body = searchResponse.parse(await res.json());
+    const body = searchResponse.parse(JSON.parse(await this.readLimited(res)));
     return body.results.map((r) => ({ docId: r.doc_id, citation: r.citation.text }));
+  }
+
+  private async readLimited(res: Response): Promise<string> {
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for await (const chunk of res.body ?? []) {
+      total += chunk.byteLength;
+      if (total > this.maxResponseBytes) throw new Error('Resposta do Projeto 3 acima do limite');
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks).toString('utf8');
   }
 }
 

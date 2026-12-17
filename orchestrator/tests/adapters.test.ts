@@ -38,7 +38,12 @@ describe('FakeStepExecutor', () => {
 
 describe('HttpBusinessRulesAdapter', () => {
   let server: Server | undefined;
-  afterEach(() => new Promise<void>((r) => (server ? server.close(() => r()) : r())));
+  let afterRedirect: (() => Promise<void>) | undefined;
+  afterEach(async () => {
+    await afterRedirect?.();
+    afterRedirect = undefined;
+    await new Promise<void>((r) => (server ? server.close(() => r()) : r()));
+  });
 
   const serve = async (handler: Parameters<typeof createServer>[1]) => {
     server = createServer(handler);
@@ -64,6 +69,24 @@ describe('HttpBusinessRulesAdapter', () => {
       res.end('{}');
     });
     await expect(new HttpBusinessRulesAdapter({ baseUrl: base }).search('x')).rejects.toThrow(/500/);
+  });
+
+  it('rejeita redirecionamento em vez de segui-lo', async () => {
+    const target = createServer((_req, res) => res.end('{"results":[]}'));
+    await new Promise<void>((r) => target.listen(0, '127.0.0.1', r));
+    const targetUrl = `http://127.0.0.1:${(target.address() as AddressInfo).port}/interno`;
+    const base = await serve((_req, res) => {
+      res.statusCode = 302;
+      res.setHeader('location', targetUrl);
+      res.end();
+    });
+    afterRedirect = () => new Promise<void>((r) => target.close(() => r()));
+    await expect(new HttpBusinessRulesAdapter({ baseUrl: base }).search('x')).rejects.toThrow();
+  });
+
+  it('rejeita resposta acima do limite de tamanho', async () => {
+    const base = await serve((_req, res) => res.end(JSON.stringify({ results: [], pad: 'x'.repeat(500) })));
+    await expect(new HttpBusinessRulesAdapter({ baseUrl: base, maxResponseBytes: 100 }).search('x')).rejects.toThrow(/limite/);
   });
 
   it('falha em corpo fora do formato esperado', async () => {
