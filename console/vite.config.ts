@@ -16,7 +16,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**', 'mock/**'],
       exclude: ['src/main.tsx', 'mock/main.ts', '**/*.d.ts'],
-      reporter: ['text', 'lcov'],
+      reporter: ['text', 'json-summary', 'lcov'],
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },
   },

@@ -396,6 +396,41 @@ class GithubWorkflowTest(unittest.TestCase):
         job = self.doc["jobs"]["deploy-rancher"]
         self.assertIn("vars.RANCHER_DEPLOY_ENABLED == 'true'", job["if"])
 
+    def test_should_run_lint_tests_and_coverage_for_all_five_packages(self):
+        """Job test: matriz com os 5 pacotes, lint sem warnings, build e testes com cobertura."""
+        job = self.doc["jobs"]["test"]
+        self.assertEqual(
+            {"orchestrator", "mcp-project-brain", "console", "worker", "lambda/github-webhook"},
+            set(job["strategy"]["matrix"]["package"]),
+        )
+        runs = " ".join(s.get("run", "") for s in job["steps"])
+        self.assertIn("npm run lint -- --max-warnings 0", runs)
+        self.assertIn("npm run test:coverage", runs)
+
+    def test_should_publish_coverage_summary_and_artifact_even_on_failure(self):
+        """Resumo no Step Summary e upload do relatorio rodam com if: always()."""
+        steps = self.doc["jobs"]["test"]["steps"]
+        summary = next(s for s in steps if "GITHUB_STEP_SUMMARY" in s.get("run", ""))
+        upload = next(s for s in steps if s.get("uses", "").startswith("actions/upload-artifact@"))
+        self.assertEqual("always()", summary["if"])
+        self.assertEqual("always()", upload["if"])
+        self.assertIn("scripts/ci-coverage-row.mjs", summary["run"])
+
+    def test_should_enforce_90_percent_coverage_threshold_in_every_package(self):
+        """Cada pacote impoe 90% e emite json-summary (lido pelo resumo do CI)."""
+        for pkg in ("orchestrator", "mcp-project-brain", "worker", "lambda/github-webhook", "console"):
+            cfg = ROOT / pkg / ("vite.config.ts" if pkg == "console" else "vitest.config.ts")
+            text_ = cfg.read_text()
+            self.assertRegex(text_, r"thresholds:\s*\{\s*lines: 90, branches: 90, functions: 90, statements: 90", pkg)
+            self.assertIn("'json-summary'" if "'json-summary'" in text_ else '"json-summary"', text_, pkg)
+
+    def test_should_show_static_badges_matching_the_documented_measurement(self):
+        """README tem badges estaticos de testes e cobertura coerentes com os 334 testes medidos."""
+        readme = (ROOT / "README.md").read_text()
+        self.assertIn("img.shields.io/badge/testes-334%20passando", readme)
+        self.assertIn("cobertura%20linhas", readme)
+        self.assertIn("atualizados manualmente", readme)
+
     def test_should_run_lint_test_and_sast_jobs(self):
         """Jobs de testes, SAST e infra existem."""
         self.assertTrue({"test", "infra", "sast", "deploy-localstack"} <= set(self.doc["jobs"]))

@@ -35,9 +35,31 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ matrix.package }}/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: npm run lint
+      - run: npm run lint -- --max-warnings 0
       - run: npm run build
-      - run: npm run test:coverage
+      # O limiar de 90% (linhas, ramos, funcoes, instrucoes) esta no vitest.config; abaixo disso o step falha.
+      - name: testes com cobertura
+        run: npm run test:coverage -- --reporter=default --reporter=json --outputFile.json=coverage/test-results.json
+      - name: resumo de testes e cobertura
+        if: always()
+        working-directory: .
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          {
+            echo "### Testes e cobertura: $PACKAGE"
+            echo
+            echo "| Pacote | Testes | Passaram | Falharam | Linhas | Instrucoes | Ramos | Funcoes |"
+            echo "|---|---|---|---|---|---|---|---|"
+            node scripts/ci-coverage-row.mjs "$PACKAGE" || echo "| $PACKAGE | sem relatorio (testes falharam antes de medir) | | | | | | |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: relatorio de cobertura
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-${{ strategy.job-index }}
+          path: ${{ matrix.package }}/coverage
+          if-no-files-found: ignore
 
   infra:
     name: Testes de infraestrutura

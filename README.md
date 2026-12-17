@@ -1,5 +1,15 @@
 # agentic-sdd-workflows
 
+![testes](https://img.shields.io/badge/testes-334%20passando-brightgreen)
+![cobertura de linhas](https://img.shields.io/badge/cobertura%20linhas%20(m%C3%ADn.%20por%20pacote)-99.6%25-brightgreen)
+![cobertura de ramos](https://img.shields.io/badge/cobertura%20ramos%20(m%C3%ADn.%20por%20pacote)-91.6%25-brightgreen)
+![node](https://img.shields.io/badge/node-22.22.2-brightgreen)
+
+> Badges estáticos, atualizados manualmente a partir da última medição local em 2026-12-17 (SHA `d29e130`):
+> 5 pacotes Node, 334 testes (orchestrator 80, mcp-project-brain 53, console 111, worker 58, lambda/github-webhook 32),
+> limiar de 90% imposto no `vitest.config` de cada pacote. Para reproduzir, rode `npm run test:coverage` em cada pacote
+> (comando completo em "Como rodar os testes"). O CI (`.github/workflows/ci-cd.yml`) publica a tabela real no Step Summary.
+
 Projeto 4 do portfólio. Orquestração agêntica de runs SDD (`SPEC → PLAN → TDD → SAST → REVIEW → PR`)
 com checkpoints humanos, regras de negócio consultadas no Projeto 3 por um servidor MCP próprio, um
 console React com o grafo de execução e uma infraestrutura que demonstra GitOps (GitLab CI → ArgoCD →
