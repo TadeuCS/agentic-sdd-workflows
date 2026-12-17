@@ -148,7 +148,7 @@ class LocalstackInitTest(unittest.TestCase):
 
     def test_should_set_visibility_timeout_of_at_least_60_seconds(self):
         """VisibilityTimeout >= 60 s (licao do Projeto 3)."""
-        value = int(re.search(r"VisibilityTimeout[\"=:' ]+(\d+)", self.text).group(1))
+        value = int(re.search(r"VisibilityTimeout\W+(\d+)", self.text).group(1))
         self.assertGreaterEqual(value, 60)
 
     def test_should_be_executable_and_strict(self):

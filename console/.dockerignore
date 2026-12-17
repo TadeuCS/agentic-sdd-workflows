@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+.env
+.env.*
+artifacts
+data
+.git
+Dockerfile
+.dockerignore
+*.log
+docs
