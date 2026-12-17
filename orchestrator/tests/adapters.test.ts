@@ -8,8 +8,9 @@ import {
   createFakeExecutors, DryRunPullRequestPublisher, FakeScalingStatusProvider, FakeStepExecutor, HttpBusinessRulesAdapter,
   LocalParallelDelegator,
 } from '../src/adapters.js';
+import type { StepContext } from '../src/ports.js';
 
-const ctx = { runId: 'r', stage: 'SPEC', attempt: 1, title: 't', specPath: 'docs/specs/a.md', businessRules: [] } as const;
+const ctx: StepContext = { runId: 'r', stage: 'SPEC', attempt: 1, title: 't', specPath: 'docs/specs/a.md', businessRules: [] };
 const RUN_ID = '22222222-2222-4222-8222-222222222222';
 
 describe('FakeStepExecutor', () => {

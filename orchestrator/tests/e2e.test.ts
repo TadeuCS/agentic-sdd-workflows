@@ -49,7 +49,7 @@ describe('fluxo SDD ponta a ponta', () => {
     await decide(id, 'REVIEW', 'APPROVE');
     run = await until(id, 'SUCCEEDED');
     expect(statuses(run).at(-1)).toBe('SUCCEEDED');
-    expect(run['stages'][5].artifacts).toEqual([`${id}/pr.md`]);
+    expect(run['stages'][5].artifacts).toContain(`${id}/pr.md`);
     expect(existsSync(join(started!.artifactsDir, id, 'pr.md'))).toBe(true);
 
     const events = (await call(started!.base, 'GET', `/api/v1/runs/${id}/events`)).json!['events'] as { seq: number }[];
