@@ -426,6 +426,14 @@ class GitlabCiTest(unittest.TestCase):
         cls.text = (ROOT / ".gitlab-ci.yml").read_text()
         cls.doc = yaml.safe_load(cls.text)
 
+    def test_should_avoid_duplicated_branch_and_merge_request_pipelines(self):
+        """workflow:rules descarta o pipeline de branch quando ha MR aberto (evita duplicidade)."""
+        rules = self.doc["workflow"]["rules"]
+        self.assertEqual('$CI_PIPELINE_SOURCE == "merge_request_event"', rules[0]["if"])
+        self.assertEqual("never", rules[1]["when"])
+        self.assertIn("$CI_OPEN_MERGE_REQUESTS", rules[1]["if"])
+        self.assertTrue(any(r["if"] == "$CI_COMMIT_TAG" for r in rules))
+
     def test_should_declare_ordered_stages(self):
         """Estagios build, test, sast, package, gitops."""
         self.assertEqual(["build", "test", "sast", "package", "gitops"], self.doc["stages"])

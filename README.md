@@ -98,6 +98,10 @@ Validações estáticas (cada uma em container one-shot): `docker compose --env-
 kubeconform (`ghcr.io/yannh/kubeconform:v0.8.0-alpine` com os schemas de CRD do catálogo datree),
 `hadolint`, `shellcheck`, `actionlint`, `zizmor --offline`, `gitleaks detect --no-git` e `semgrep`.
 
+Dependências: auditoria manual com `ghcr.io/google/osv-scanner` (`scan source -L <package-lock.json>` nos 5 lockfiles);
+o estado atual é "No issues found". Ela não roda no CI para não depender de banco de vulnerabilidades externo mutável
+a cada PR; repita-a ao atualizar dependências. O orquestrador usa zod 4 (o 3.25.76 tinha a GHSA-mrhx-c7xc-m3w5).
+
 ## Entrega e scale-to-zero
 
 - **GitLab CI** (`.gitlab-ci.yml`): `build → test → sast → package → gitops`. Só `package` (push de imagem)
