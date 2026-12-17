@@ -548,8 +548,9 @@ class DocsAndDevcontainerTest(unittest.TestCase):
     def test_should_document_ports_tests_and_limitations_in_the_readme(self):
         """README documenta portas, como rodar testes, mermaid e limitacoes."""
         readme = (ROOT / "README.md").read_text()
-        for needle in ("8080", "4566", "3000", "```mermaid", "docker run", "Limita", "127.0.0.1"):
+        for needle in ("8080", "4566", "3000", "```mermaid", "docker run", "127.0.0.1"):
             self.assertIn(needle, readme)
+        self.assertRegex(readme, r"(?m)^## .*[Ll]imita", "secao de limitacoes ausente")
 
     def test_should_ship_guidelines_and_architecture(self):
         """GUIDELINES.md e ARCHITECTURE.md existem e nao estao vazios."""

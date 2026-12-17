@@ -9,12 +9,15 @@ TMP="$(mktemp -d)"
 FAKE_PID=""
 fails=0
 
-cleanup() { [[ -n "$FAKE_PID" ]] && kill "$FAKE_PID" 2>/dev/null || true; rm -rf "$TMP"; }
+cleanup() {
+  if [[ -n "$FAKE_PID" ]]; then kill "$FAKE_PID" 2>/dev/null || true; fi
+  rm -rf "$TMP"
+}
 trap cleanup EXIT
 
 # $1 = health, $2 = POST valido, $3 = POST invalido, $4 = GET run, $5 = workers
 start_fake() {
-  [[ -n "$FAKE_PID" ]] && kill "$FAKE_PID" 2>/dev/null || true
+  if [[ -n "$FAKE_PID" ]]; then kill "$FAKE_PID" 2>/dev/null || true; fi
   rm -f "$TMP/port"
   python3 - "$1" "$2" "$3" "$4" "$5" "$TMP/port" <<'PY' &
 import http.server, json, sys
