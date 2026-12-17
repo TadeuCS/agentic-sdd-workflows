@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { SendMessageCommand } from '@aws-sdk/client-sqs';
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
+import { Ajv2020 } from 'ajv/dist/2020.js';
+import addFormatsModule from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
 import { createHandler } from '../src/handler.js';
 import { SECRET, issueLabeled, makeEvent, pushAddingSpec } from './helpers.js';
 
 const schema = JSON.parse(readFileSync(new URL('../../../contracts/sdd-run-requested.schema.json', import.meta.url), 'utf8'));
+// ajv-formats e CJS: sob NodeNext o default vem embrulhado.
+const addFormats = addFormatsModule as unknown as typeof addFormatsModule.default;
 const ajv = new Ajv2020({ allErrors: true });
 addFormats(ajv);
 const validate = ajv.compile(schema);
