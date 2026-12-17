@@ -1,5 +1,7 @@
 # agentic-sdd-workflows
 
+Orquestrador agêntico de runs SDD (`SPEC → PLAN → TDD → SAST → REVIEW → PR`) com checkpoints humanos, console React, MCP próprio e infraestrutura GitOps com scale-to-zero. Projeto 4 do portfólio, por Tadeu Sousa.
+
 ![testes](https://img.shields.io/badge/testes-334%20passando-brightgreen)
 ![cobertura de linhas](https://img.shields.io/badge/cobertura%20linhas%20(m%C3%ADn.%20por%20pacote)-99.6%25-brightgreen)
 ![cobertura de ramos](https://img.shields.io/badge/cobertura%20ramos%20(m%C3%ADn.%20por%20pacote)-91.6%25-brightgreen)
@@ -10,16 +12,28 @@
 > limiar de 90% imposto no `vitest.config` de cada pacote. Para reproduzir, rode `npm run test:coverage` em cada pacote
 > (comando completo em "Como rodar os testes"). O CI (`.github/workflows/ci-cd.yml`) publica a tabela real no Step Summary.
 
-Projeto 4 do portfólio. Orquestração agêntica de runs SDD (`SPEC → PLAN → TDD → SAST → REVIEW → PR`)
-com checkpoints humanos, regras de negócio consultadas no Projeto 3 por um servidor MCP próprio, um
-console React com o grafo de execução e uma infraestrutura que demonstra GitOps (GitLab CI → ArgoCD →
-Rancher), AWS (GitHub Actions → Lambda no LocalStack) e scale-to-zero (KEDA sobre SQS + Knative).
+## Em 30 segundos
 
-> Tudo roda localmente e em modo de demonstração: nada é publicado, nenhum agente real é chamado nos
-> testes e a etapa `PR` só grava `pr.md` em disco (dry-run). Contratos em `contracts/` são a fonte da verdade;
-> a especificação está em `docs/specs/sdd-workflow.md`.
+- **Problema:** agentes de código erram, e três etapas do fluxo (especificação, plano, revisão) definem o que será construído ou publicado.
+- **Solução:** uma máquina de estados com seis etapas em ordem fixa; `SPEC`, `PLAN` e `REVIEW` exigem aprovação humana, e 3 rejeições falham o run.
+- **Diferencial técnico:** contratos versionados (OpenAPI e JSON Schema) como fonte da verdade, executores e delegação atrás de interfaces, e entrega GitOps dual (GitLab CI + ArgoCD e GitHub Actions + Lambda no LocalStack).
+- **Medido:** 334 testes em 5 pacotes Node, cobertura mínima por pacote de 99,6% (linhas) e 91,6% (ramos), com limiar de 90% imposto no `vitest.config` de cada pacote.
+- **Escopo honesto:** tudo roda localmente em modo de demonstração; nada é publicado e nenhum agente real é chamado nos testes (a etapa `PR` só grava `pr.md` em disco).
 
-## Visão geral
+## Destaques de engenharia
+
+| Decisão | Por quê | Evidência |
+| --- | --- | --- |
+| Checkpoints humanos só onde importam | Aprovar tudo gera fadiga; automatizar tudo tira o controle | [ADR 0001](docs/adr/0001-fluxo-sdd-com-checkpoints-humanos.md), `orchestrator/src/engine.ts` |
+| Contract-first | API, mensagem SQS e tools do MCP têm contrato antes do código | [`contracts/orchestrator-api.yaml`](contracts/orchestrator-api.yaml), [`contracts/sdd-run-requested.schema.json`](contracts/sdd-run-requested.schema.json), [`contracts/project-brain-api.snapshot.yaml`](contracts/project-brain-api.snapshot.yaml) |
+| Fornecedor externo atrás de interface | Multica sem API conhecida: `TaskDelegator` com `LocalParallelDelegator` real e `MulticaDelegator` só como esqueleto | [ADR 0006](docs/adr/0006-multica-atras-de-task-delegator.md), `orchestrator/src/ports.ts` |
+| Entrada de eventos validada e resiliente | Webhook com assinatura HMAC, fila com DLQ após 3 falhas, worker que termina a mensagem em curso no SIGTERM | [ADR 0004](docs/adr/0004-lambda-e-sqs-como-entrada-de-eventos.md), `lambda/github-webhook/src/signature.ts`, `worker/src/index.ts` |
+| Scale-to-zero | Worker escala pela fila (KEDA 0..10) e o console no Knative com `min-scale: "0"` | [ADR 0003](docs/adr/0003-keda-e-knative-para-scale-to-zero.md), `deploy/worker/`, `deploy/console/knative-service.yaml` |
+| GitOps dual | GitLab CI + ArgoCD (sync com `prune` e `selfHeal`) e GitHub Actions que nunca publica | [ADR 0005](docs/adr/0005-gitops-dual-gitlab-argocd-e-github-actions.md), `deploy/argocd/application.yaml`, `.gitlab-ci.yml` |
+| Hardening de runtime | PodDisruptionBudget, NetworkPolicy, portas ligadas só em `127.0.0.1`, segredos obrigatórios (`${VAR:?}`) | `deploy/orchestrator/pdb.yaml`, `deploy/orchestrator/networkpolicy.yaml`, `docker-compose.yml` |
+| Ponte para o Projeto 3 via MCP | Agentes consultam regras de negócio por `search_business_rules` e `get_feature_subgraph` | [ADR 0002](docs/adr/0002-mcp-como-ponte-para-o-projeto-3.md), `mcp-project-brain/` |
+
+## Arquitetura
 
 ```mermaid
 flowchart LR
@@ -34,16 +48,19 @@ flowchart LR
   GOPS --> ARGO[ArgoCD] --> RAN[Rancher]
 ```
 
-| Pasta | O que é |
-| --- | --- |
-| `orchestrator/` | Motor SDD e API HTTP (Node 22, TypeScript, sem framework). |
-| `mcp-project-brain/` | MCP (stdio) com `search_business_rules` e `get_feature_subgraph`. |
-| `console/` | SPA React + Vite (lista de runs, detalhe, aprovação, workers). |
-| `lambda/github-webhook/`, `worker/` | Caminho de eventos GitHub → Lambda → SQS → worker. |
-| `deploy/` | Manifestos Kubernetes, KEDA, Knative e ArgoCD. |
-| `scripts/`, `tests/`, `localstack/` | Smoke, deploy da Lambda, bump GitOps, testes de infra, init das filas. |
+O GitHub dispara um webhook validado por HMAC na Lambda, que publica `sdd.run.requested` no SQS (com DLQ). O worker, escalado pelo KEDA, cria runs no orquestrador, que executa as etapas SDD e consulta as regras de negócio do Projeto 3 na etapa `PLAN`. O console só fala com a API do orquestrador. Veja [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
-Detalhes em [`ARCHITECTURE.md`](ARCHITECTURE.md) e [`GUIDELINES.md`](GUIDELINES.md).
+## Stack
+
+| Camada | Tecnologia |
+| --- | --- |
+| Orquestrador e worker | Node 22, TypeScript estrito, sem framework HTTP |
+| Console | React 18, Vite, Vitest, Testing Library, nginx |
+| MCP | Servidor stdio em Node/TypeScript |
+| Eventos | GitHub webhook, AWS Lambda (LocalStack), SQS + DLQ |
+| Entrega | GitLab CI, ArgoCD, Rancher, GitHub Actions |
+| Escala | KEDA (worker), Knative (console) |
+| Validação | Vitest, unittest (infra), kubeconform, hadolint, shellcheck, actionlint, zizmor, gitleaks, semgrep |
 
 ## Como rodar a stack local
 
@@ -125,16 +142,11 @@ a cada PR; repita-a ao atualizar dependências. O orquestrador usa zod 4 (o 3.25
   (LocalStack como service container; empacota a Lambda e roda `scripts/deploy-lambda-localstack.sh`).
   Nenhum job publica ou faz push; o job `deploy-rancher` está desligado por padrão (`vars.RANCHER_DEPLOY_ENABLED`).
 
-## ADRs
+## Qualidade e evidências
 
-- [0001 Fluxo SDD com checkpoints humanos](docs/adr/0001-fluxo-sdd-com-checkpoints-humanos.md)
-- [0002 MCP como ponte para o Projeto 3](docs/adr/0002-mcp-como-ponte-para-o-projeto-3.md)
-- [0003 KEDA e Knative para scale-to-zero](docs/adr/0003-keda-e-knative-para-scale-to-zero.md)
-- [0004 Lambda e SQS como entrada de eventos](docs/adr/0004-lambda-e-sqs-como-entrada-de-eventos.md)
-- [0005 GitOps dual: GitLab CI + ArgoCD e GitHub Actions](docs/adr/0005-gitops-dual-gitlab-argocd-e-github-actions.md)
-- [0006 Multica atrás de TaskDelegator](docs/adr/0006-multica-atras-de-task-delegator.md)
+Medição local de 2026-12-17 (SHA `d29e130`), reproduzível com `npm run test:coverage` em cada pacote Node (comando Docker em "Como rodar os testes"). Os números dos badges não são recalculados automaticamente. O CI do GitHub ainda não rodou de fato neste repositório: a tabela de cobertura do Step Summary descrita acima é a intenção do pipeline, não um resultado observado.
 
-## Limitações
+## Estado e limitações
 
 - Estado do orquestrador em memória (+ JSONL opcional): 1 réplica; Postgres está no backlog.
 - Sem autenticação de usuários no console (backlog): rode apenas em rede confiável.
@@ -147,3 +159,25 @@ a cada PR; repita-a ao atualizar dependências. O orquestrador usa zod 4 (o 3.25
 - O healthcheck do LocalStack (`/_localstack/init/ready`) e a imagem `localstack/localstack:3.8.1` não foram
   executados aqui.
 - Executores reais de agentes (`ClaudeCodeStepExecutor`) e a Multica são apenas esqueletos documentados.
+
+## ADRs
+
+- [0001 Fluxo SDD com checkpoints humanos](docs/adr/0001-fluxo-sdd-com-checkpoints-humanos.md)
+- [0002 MCP como ponte para o Projeto 3](docs/adr/0002-mcp-como-ponte-para-o-projeto-3.md)
+- [0003 KEDA e Knative para scale-to-zero](docs/adr/0003-keda-e-knative-para-scale-to-zero.md)
+- [0004 Lambda e SQS como entrada de eventos](docs/adr/0004-lambda-e-sqs-como-entrada-de-eventos.md)
+- [0005 GitOps dual: GitLab CI + ArgoCD e GitHub Actions](docs/adr/0005-gitops-dual-gitlab-argocd-e-github-actions.md)
+- [0006 Multica atrás de TaskDelegator](docs/adr/0006-multica-atras-de-task-delegator.md)
+
+## Estrutura de pastas
+
+| Pasta | O que é |
+| --- | --- |
+| `orchestrator/` | Motor SDD e API HTTP (Node 22, TypeScript, sem framework). |
+| `mcp-project-brain/` | MCP (stdio) com `search_business_rules` e `get_feature_subgraph`. |
+| `console/` | SPA React + Vite (lista de runs, detalhe, aprovação, workers). |
+| `lambda/github-webhook/`, `worker/` | Caminho de eventos GitHub → Lambda → SQS → worker. |
+| `deploy/` | Manifestos Kubernetes, KEDA, Knative e ArgoCD. |
+| `scripts/`, `tests/`, `localstack/` | Smoke, deploy da Lambda, bump GitOps, testes de infra, init das filas. |
+
+Detalhes em [`ARCHITECTURE.md`](ARCHITECTURE.md) e [`GUIDELINES.md`](GUIDELINES.md); especificação em [`docs/specs/sdd-workflow.md`](docs/specs/sdd-workflow.md).
