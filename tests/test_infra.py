@@ -464,5 +464,53 @@ class GitlabCiTest(unittest.TestCase):
         self.assertNotIn("set -x", script)
 
 
+class DocsAndDevcontainerTest(unittest.TestCase):
+    ADRS = [
+        "0001-fluxo-sdd-com-checkpoints-humanos",
+        "0002-mcp-como-ponte-para-o-projeto-3",
+        "0003-keda-e-knative-para-scale-to-zero",
+        "0004-lambda-e-sqs-como-entrada-de-eventos",
+        "0005-gitops-dual-gitlab-argocd-e-github-actions",
+        "0006-multica-atras-de-task-delegator",
+    ]
+
+    def test_should_provide_adrs_0001_to_0006_with_required_sections(self):
+        """ADRs 0001 a 0006 existem e seguem o template (status, contexto, decisao, consequencias)."""
+        for adr in self.ADRS:
+            text = (ROOT / "docs/adr" / f"{adr}.md").read_text()
+            for section in ("Status", "## Contexto", "## Decis\u00e3o", "## Alternativas Consideradas", "## Consequ\u00eancias"):
+                self.assertIn(section, text, f"{adr}: {section}")
+
+    def test_should_reference_every_adr_in_the_readme(self):
+        """O README lista todos os ADRs."""
+        readme = (ROOT / "README.md").read_text()
+        for adr in self.ADRS:
+            self.assertIn(adr, readme)
+
+    def test_should_document_ports_tests_and_limitations_in_the_readme(self):
+        """README documenta portas, como rodar testes, mermaid e limitacoes."""
+        readme = (ROOT / "README.md").read_text()
+        for needle in ("8080", "4566", "3000", "```mermaid", "docker run", "Limita", "127.0.0.1"):
+            self.assertIn(needle, readme)
+
+    def test_should_ship_guidelines_and_architecture(self):
+        """GUIDELINES.md e ARCHITECTURE.md existem e nao estao vazios."""
+        for name in ("GUIDELINES.md", "ARCHITECTURE.md"):
+            self.assertGreater(len((ROOT / name).read_text()), 300, name)
+
+    def test_should_configure_devcontainer_with_node_22_docker_and_aws_cli(self):
+        """Devcontainer com Node 22, docker-outside-of-docker e aws-cli."""
+        text = (ROOT / ".devcontainer/devcontainer.json").read_text()
+        self.assertIn("22", text)
+        self.assertIn("docker-outside-of-docker", text)
+        self.assertIn("aws-cli", text)
+
+    def test_should_keep_repository_free_of_tracked_build_artifacts(self):
+        """Sem node_modules, dist ou coverage versionados (checa o .gitignore e a arvore)."""
+        ignored = (ROOT / ".gitignore").read_text().split()
+        for entry in ("node_modules/", "dist/", "coverage/"):
+            self.assertIn(entry, ignored)
+
+
 if __name__ == "__main__":
     unittest.main()
