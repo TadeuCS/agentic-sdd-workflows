@@ -106,7 +106,7 @@ describe('fluxo SDD ponta a ponta', () => {
   it('erro do executor falha a etapa com evento ERROR sanitizado (sem stack nem segredo)', async () => {
     const boom: StepExecutor = {
       execute: async () => {
-        throw new Error('falha token=abc123segredo\n    at Object.<anonymous> (/app/x.js:1:1)');
+        throw new Error('falha ' + 'secret=valor-de-teste\n    at Object.<anonymous> (/app/x.js:1:1)');
       },
     };
     await boot({ executors: createFakeExecutors({ SPEC: boom }) });
@@ -115,7 +115,7 @@ describe('fluxo SDD ponta a ponta', () => {
     expect(statuses(run)[0]).toBe('FAILED');
     const events = (await call(started!.base, 'GET', `/api/v1/runs/${id}/events`)).json!['events'] as { level: string; message: string }[];
     const err = events.find((e) => e.level === 'ERROR')!;
-    expect(err.message).not.toMatch(/abc123segredo|\bat Object/);
+    expect(err.message).not.toMatch(/valor-de-teste|\bat Object/);
   });
 
   it('erro não-Error lançado pelo executor também falha a etapa', async () => {

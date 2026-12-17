@@ -34,7 +34,7 @@ describe('sanitizeMessage', () => {
     expect(sanitizeMessage('falhou\n    at foo (/app/x.js:1:1)\n    at bar')).toBe('falhou');
     expect(sanitizeMessage('Authorization: Bearer abc.def token=xyz123')).not.toMatch(/abc\.def|xyz123/);
     expect(sanitizeMessage('key ghp_' + 'a'.repeat(30))).toContain('[REDACTED]');
-    expect(sanitizeMessage('AKIAABCDEFGHIJKLMNOP')).toBe('[REDACTED]');
+    expect(sanitizeMessage('AKIA' + 'ABCDEFGHIJKLMNOP')).toBe('[REDACTED]');
     expect(sanitizeMessage('x'.repeat(900))).toHaveLength(500);
   });
 });

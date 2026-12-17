@@ -163,7 +163,7 @@ export function buildApp(options: AppOptions = {}): App {
     res.setHeader('x-trace-id', traceId);
     const origin = req.headers.origin;
     if (options.consoleOrigin && origin === options.consoleOrigin) {
-      res.setHeader('access-control-allow-origin', origin);
+      res.setHeader('access-control-allow-origin', options.consoleOrigin);
       res.setHeader('vary', 'Origin');
       res.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS');
       res.setHeader('access-control-allow-headers', 'content-type,idempotency-key');
