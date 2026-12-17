@@ -29,6 +29,7 @@ describe('parseMessage', () => {
     ['type errado', { type: 'outro' }],
     ['version errada', { version: 2 }],
     ['deliveryId nao string', { deliveryId: 5 }],
+    ['deliveryId fora do formato UUID', { deliveryId: 'delivery-1' }],
     ['title vazio', { title: '' }],
     ['title maior que 120', { title: 'x'.repeat(121) }],
     ['specPath fora do padrao', { specPath: '../docs/specs/a.md' }],

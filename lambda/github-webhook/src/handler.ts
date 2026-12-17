@@ -25,6 +25,7 @@ export interface HandlerDeps {
 }
 
 const MAX_BODY_BYTES = 1024 * 1024;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
 const reply = (statusCode: number, error?: string): ApiResult =>
@@ -52,6 +53,7 @@ export function createHandler(deps: HandlerDeps): (event: ApiEvent) => Promise<A
     const eventName = headers.get('x-github-event');
     const deliveryId = headers.get('x-github-delivery');
     if (!eventName || !deliveryId) return reply(400, 'missing headers');
+    if (!UUID_RE.test(deliveryId)) return reply(400, 'invalid delivery id');
 
     let payload: unknown;
     try {

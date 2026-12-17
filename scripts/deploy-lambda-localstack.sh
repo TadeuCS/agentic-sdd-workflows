@@ -70,7 +70,7 @@ if [[ $exists -eq 0 ]]; then
 fi
 
 # Payload de exemplo (issues/labeled com sdd:start), assinado com HMAC-SHA256 do corpo cru.
-delivery="localstack-smoke-$(date +%s)"
+delivery=$(cat /proc/sys/kernel/random/uuid)
 body='{"action":"labeled","label":{"name":"sdd:start"},"issue":{"title":"Smoke LocalStack","body":"spec: docs/specs/smoke.md"},"repository":{"full_name":"example/demo"}}'
 if [[ $dry -eq 1 ]]; then
   echo "+ openssl dgst -sha256 -hmac <segredo>  (assina o corpo do evento issues/labeled)"

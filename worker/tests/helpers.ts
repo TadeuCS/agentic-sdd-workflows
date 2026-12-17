@@ -5,7 +5,7 @@ import type { SddRunRequested } from '../src/validate.js';
 export const validMessage = (over: Partial<SddRunRequested> = {}): SddRunRequested => ({
   type: 'sdd.run.requested',
   version: 1,
-  deliveryId: 'delivery-1',
+  deliveryId: '0b8f1c3a-5d2e-4f6a-9c7b-1e2d3f4a5b6c',
   repository: 'acme/app',
   title: 'Adicionar login',
   specPath: 'docs/specs/login-flow.md',

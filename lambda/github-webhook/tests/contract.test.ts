@@ -42,5 +42,6 @@ describe('contrato C3 (sdd-run-requested.schema.json)', () => {
     expect(validate({ ...msg, version: 2 })).toBe(false);
     expect(validate({ ...msg, specPath: '../x.md' })).toBe(false);
     expect(validate({ ...msg, requestedAt: 'ontem' })).toBe(false);
+    expect(validate({ ...msg, deliveryId: 'delivery-1' })).toBe(false);
   });
 });

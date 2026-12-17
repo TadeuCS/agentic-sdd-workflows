@@ -15,7 +15,8 @@
     },
     "deliveryId": {
       "type": "string",
-      "description": "Valor de X-GitHub-Delivery."
+      "format": "uuid",
+      "description": "Valor de X-GitHub-Delivery (UUID)."
     },
     "repository": {
       "type": "string",

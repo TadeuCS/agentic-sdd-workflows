@@ -30,7 +30,7 @@ describe('handler da Lambda github-webhook', () => {
     expect(JSON.parse(cmd.input.MessageBody!)).toEqual({
       type: 'sdd.run.requested',
       version: 1,
-      deliveryId: 'delivery-123',
+      deliveryId: '0b8f1c3a-5d2e-4f6a-9c7b-1e2d3f4a5b6c',
       repository: 'acme/app',
       title: 'Adicionar login',
       specPath: 'docs/specs/login-flow.md',
@@ -98,6 +98,14 @@ describe('handler da Lambda github-webhook', () => {
     const noEvent = makeEvent('issues', issueLabeled());
     delete noEvent.headers!['X-GitHub-Event'];
     expect((await handler(noEvent)).statusCode).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('responde 400 quando X-GitHub-Delivery nao e um UUID', async () => {
+    const { handler, send } = setup();
+    const e = makeEvent('issues', issueLabeled());
+    e.headers!['X-GitHub-Delivery'] = 'nao-e-uuid';
+    expect((await handler(e)).statusCode).toBe(400);
     expect(send).not.toHaveBeenCalled();
   });
 

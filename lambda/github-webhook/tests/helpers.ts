@@ -17,7 +17,7 @@ export function makeEvent(
   return {
     headers: {
       'X-GitHub-Event': eventName,
-      'X-GitHub-Delivery': 'delivery-123',
+      'X-GitHub-Delivery': '0b8f1c3a-5d2e-4f6a-9c7b-1e2d3f4a5b6c',
       'X-Hub-Signature-256': overrides.signature ?? sign(bytes),
       ...overrides.headers,
     },
