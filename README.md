@@ -1,5 +1,7 @@
 # agentic-sdd-workflows
 
+![CI](https://github.com/TadeuCS/agentic-sdd-workflows/actions/workflows/ci-cd.yml/badge.svg?branch=main)
+
 Orquestrador agêntico de runs SDD (`SPEC → PLAN → TDD → SAST → REVIEW → PR`) com checkpoints humanos, console React, MCP próprio e infraestrutura GitOps com scale-to-zero. Projeto 4 do portfólio, por Tadeu Sousa.
 
 ![testes](https://img.shields.io/badge/testes-334%20passando-brightgreen)
@@ -7,7 +9,7 @@ Orquestrador agêntico de runs SDD (`SPEC → PLAN → TDD → SAST → REVIEW �
 ![cobertura de ramos](https://img.shields.io/badge/cobertura%20ramos%20(m%C3%ADn.%20por%20pacote)-91.6%25-brightgreen)
 ![node](https://img.shields.io/badge/node-22.22.2-brightgreen)
 
-> Badges estáticos, atualizados manualmente a partir da última medição local em 2026-12-17 (SHA `d29e130`):
+> Badges estáticos, atualizados manualmente a partir da última medição local em 2026-12-17 (antes da reescrita do histórico; o SHA original não existe mais):
 > 5 pacotes Node, 334 testes (orchestrator 80, mcp-project-brain 53, console 111, worker 58, lambda/github-webhook 32),
 > limiar de 90% imposto no `vitest.config` de cada pacote. Para reproduzir, rode `npm run test:coverage` em cada pacote
 > (comando completo em "Como rodar os testes"). O CI (`.github/workflows/ci-cd.yml`) publica a tabela real no Step Summary.
@@ -144,7 +146,7 @@ a cada PR; repita-a ao atualizar dependências. O orquestrador usa zod 4 (o 3.25
 
 ## Qualidade e evidências
 
-Medição local de 2026-12-17 (SHA `d29e130`), reproduzível com `npm run test:coverage` em cada pacote Node (comando Docker em "Como rodar os testes"). Os números dos badges não são recalculados automaticamente. O CI do GitHub ainda não rodou de fato neste repositório: a tabela de cobertura do Step Summary descrita acima é a intenção do pipeline, não um resultado observado.
+Medição local de 2026-12-17 (antes da reescrita do histórico; o SHA original não existe mais), reproduzível com `npm run test:coverage` em cada pacote Node (comando Docker em "Como rodar os testes"). Os números dos badges não são recalculados automaticamente. CI executado no GitHub Actions: `ci-cd` verde na `main` em 2026-12-17, commit `f65b4db`, com os jobs Lint de infraestrutura, Testes de infraestrutura, Lint e testes (lambda/github-webhook, worker, orchestrator, console, mcp-project-brain), SAST e segredos e Deploy da Lambda no LocalStack; o job Deploy Rancher (desligado) foi pulado, como projetado. Não verifiquei o conteúdo do Step Summary desse run.
 
 ## Estado e limitações
 
@@ -152,7 +154,7 @@ Medição local de 2026-12-17 (SHA `d29e130`), reproduzível com `npm run test:c
 - Sem autenticação de usuários no console (backlog): rode apenas em rede confiável.
 - Nenhum cluster, KEDA, Knative, ArgoCD, GitLab ou Rancher reais foram usados: os manifestos e pipelines só
   foram validados estaticamente (kubeconform, actionlint, zizmor, yq).
-- A Lambda no LocalStack só é exercitada no job de CI (o compose não monta o socket do Docker).
+- A Lambda no LocalStack só é exercitada no job de CI (o compose não monta o socket do Docker); esse job passou na `main` em 2026-12-17.
 - Tags de imagem do Docker Hub usadas nos jobs do GitLab (`docker`, `python`, `semgrep`, `gitleaks`,
   `sonar-scanner`) não puderam ser conferidas com `docker manifest inspect` (HTTP 429 do Docker Hub);
   confirme no primeiro pipeline.
