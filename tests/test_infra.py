@@ -392,9 +392,9 @@ class GithubWorkflowTest(unittest.TestCase):
         self.assertIn("scripts/package-lambda.sh", run_text)
 
     def test_should_keep_rancher_deploy_disabled(self):
-        """deploy-rancher fica desligado por if: false."""
+        """deploy-rancher fica desligado por padrao (so roda com RANCHER_DEPLOY_ENABLED == 'true')."""
         job = self.doc["jobs"]["deploy-rancher"]
-        self.assertIs(job["if"], False)
+        self.assertIn("vars.RANCHER_DEPLOY_ENABLED == 'true'", job["if"])
 
     def test_should_run_lint_test_and_sast_jobs(self):
         """Jobs de testes, SAST e infra existem."""

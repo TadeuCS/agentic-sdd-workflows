@@ -158,11 +158,11 @@ jobs:
         run: docker logs "$(docker ps -q --filter ancestor=localstack/localstack:3.8.1 | head -n1)" 2>&1 | tail -n 200
 
   # Deploy para Rancher (ArgoCD) e feito pelo GitLab CI. Este job e so documentacao e fica DESLIGADO:
-  # para ativar, troque `if: false` por um gatilho manual (workflow_dispatch) e exija aprovacao no
-  # environment `rancher-production`.
+  # para ativar, defina a variavel `RANCHER_DEPLOY_ENABLED=true` (nao use `if: false`: o actionlint do CI
+  # rejeita condicao constante) e exija aprovacao no environment `rancher-production`.
   deploy-rancher:
     name: Deploy Rancher (desligado)
-    if: false
+    if: ${{ vars.RANCHER_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
     environment: rancher-production
     permissions:

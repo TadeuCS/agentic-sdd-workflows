@@ -201,6 +201,19 @@ class SonarTest(unittest.TestCase):
         self.assertEqual({f"{p}/coverage/lcov.info" for p in PACKAGES}, set(paths))
 
 
+class WorkflowTest(unittest.TestCase):
+    def test_should_not_use_constant_conditions_that_fail_the_actionlint_step(self):
+        """Nenhum job usa 'if: false' constante (o proprio CI roda actionlint e acusaria if-cond)."""
+        doc = yaml.safe_load(text(".github/workflows/ci-cd.yml"))
+        for name, job in doc["jobs"].items():
+            self.assertNotIn(job.get("if"), (False, "false"), name)
+
+    def test_should_keep_rancher_deploy_off_unless_explicitly_enabled(self):
+        """deploy-rancher so roda com a variavel RANCHER_DEPLOY_ENABLED == 'true' (desligado por padrao)."""
+        job = yaml.safe_load(text(".github/workflows/ci-cd.yml"))["jobs"]["deploy-rancher"]
+        self.assertIn("vars.RANCHER_DEPLOY_ENABLED == 'true'", job["if"])
+
+
 class DocsTest(unittest.TestCase):
     def test_should_document_architecture_with_mermaid_and_how_to_run(self):
         """README raiz tem diagrama Mermaid, como rodar testes e o .mcp.json."""

@@ -109,7 +109,7 @@ kubeconform (`ghcr.io/yannh/kubeconform:v0.8.0-alpine` com os schemas de CRD do 
 - **Knative** (`deploy/console/knative-service.yaml`): `min-scale: "0"`.
 - **GitHub Actions** (`.github/workflows/ci-cd.yml`): lint, testes, SAST e o job `deploy-localstack`
   (LocalStack como service container; empacota a Lambda e roda `scripts/deploy-lambda-localstack.sh`).
-  Nenhum job publica ou faz push; o job `deploy-rancher` está desligado (`if: false`).
+  Nenhum job publica ou faz push; o job `deploy-rancher` está desligado por padrão (`vars.RANCHER_DEPLOY_ENABLED`).
 
 ## ADRs
 

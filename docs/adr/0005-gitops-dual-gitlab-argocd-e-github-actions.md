@@ -12,7 +12,7 @@ O portfólio precisa mostrar dois caminhos de entrega: GitOps em Kubernetes (Git
 
 ## Decisão
 
-GitLab CI (`build → test → sast → package → gitops`) constrói e publica as três imagens no registry do GitLab apenas na branch default ou em tags, depois atualiza a tag de cada imagem no repositório GitOps com `scripts/gitops-bump-tag.sh` (casa a linha `image:` do container nomeado; testado contra os manifestos reais). Os jobs `package` e `gitops` usam `interruptible: false` e `resource_group`. O ArgoCD (`Application` com `prune` e `selfHeal`) sincroniza no Rancher. O GitHub Actions faz lint, testes, SAST e o deploy emulado da Lambda no LocalStack; nenhum job publica ou faz push, as actions são pinadas por SHA, as permissões são mínimas e o job `deploy-rancher` fica desligado (`if: false`).
+GitLab CI (`build → test → sast → package → gitops`) constrói e publica as três imagens no registry do GitLab apenas na branch default ou em tags, depois atualiza a tag de cada imagem no repositório GitOps com `scripts/gitops-bump-tag.sh` (casa a linha `image:` do container nomeado; testado contra os manifestos reais). Os jobs `package` e `gitops` usam `interruptible: false` e `resource_group`. O ArgoCD (`Application` com `prune` e `selfHeal`) sincroniza no Rancher. O GitHub Actions faz lint, testes, SAST e o deploy emulado da Lambda no LocalStack; nenhum job publica ou faz push, as actions são pinadas por SHA, as permissões são mínimas e o job `deploy-rancher` fica desligado por padrão (`vars.RANCHER_DEPLOY_ENABLED`).
 
 ## Alternativas Consideradas
 
