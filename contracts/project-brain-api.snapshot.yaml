@@ -1,0 +1,109 @@
+openapi: 3.0.3
+info:
+  title: RAG Graph Engine API
+  version: 1.0.0
+  description: Busca híbrida (BM25 + vetor, RRF) e grafo de conhecimento (Graphify). Contrato consumido pelo portal (3c).
+servers:
+  - url: http://localhost:8000
+paths:
+  /search:
+    get:
+      summary: Busca híbrida com citação da fonte
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string}}
+        - {name: top_k, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 5}}
+      responses:
+        "200":
+          description: Resultados ordenados por score
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [query, results]
+                properties:
+                  query: {type: string}
+                  results:
+                    type: array
+                    items: {$ref: "#/components/schemas/SearchResult"}
+        "400": {$ref: "#/components/responses/Error"}
+        "500": {$ref: "#/components/responses/Error"}
+  /graph:
+    get:
+      summary: Grafo completo
+      responses:
+        "200":
+          description: Nós e arestas
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Graph"}
+        "500": {$ref: "#/components/responses/Error"}
+  /graph/subgraph:
+    get:
+      summary: Subgrafo a partir de um nó
+      parameters:
+        - {name: node, in: query, required: true, schema: {type: string}, example: "feature:contract-signing"}
+        - {name: depth, in: query, schema: {type: integer, minimum: 1, maximum: 5, default: 3}}
+      responses:
+        "200":
+          description: Subgrafo
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Graph"}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "500": {$ref: "#/components/responses/Error"}
+components:
+  responses:
+    Error:
+      description: Erro
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}
+  schemas:
+    Citation:
+      type: object
+      required: [file, rule_id, version, text]
+      properties:
+        file: {type: string, description: Caminho do rules.yaml ou spec.md}
+        rule_id: {type: string, nullable: true, description: Nulo para spec.md}
+        version: {type: string, example: "1.2.0"}
+        text: {type: string, example: "[domain/features/contract-signing/rules.yaml | rule=CS-PENALTY-ENTERPRISE | v1.2.0]"}
+    SearchResult:
+      type: object
+      required: [doc_id, feature_id, title, snippet, score, bm25_score, vector_score, citation]
+      properties:
+        doc_id: {type: string, example: "rule:CS-PENALTY-ENTERPRISE"}
+        feature_id: {type: string}
+        title: {type: string}
+        snippet: {type: string}
+        score: {type: number, description: "RRF normalizado (0..1)"}
+        bm25_score: {type: number, description: "BM25 normalizado pelo máximo (0..1)"}
+        vector_score: {type: number, description: Similaridade cosseno}
+        citation: {$ref: "#/components/schemas/Citation"}
+    GraphNode:
+      type: object
+      required: [id, node_type, label, metadata]
+      properties:
+        id: {type: string}
+        node_type:
+          type: string
+          enum: [Feature, BusinessRule, JavaService, PostgresTable, SqsQueue, ContractProvider]
+        label: {type: string}
+        metadata: {type: object, additionalProperties: true}
+    GraphEdge:
+      type: object
+      required: [source, target, relation]
+      properties:
+        source: {type: string}
+        target: {type: string}
+        relation: {type: string, example: HAS_RULE}
+    Graph:
+      type: object
+      required: [nodes, edges]
+      properties:
+        nodes: {type: array, items: {$ref: "#/components/schemas/GraphNode"}}
+        edges: {type: array, items: {$ref: "#/components/schemas/GraphEdge"}}
