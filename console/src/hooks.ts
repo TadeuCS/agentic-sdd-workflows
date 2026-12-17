@@ -9,6 +9,7 @@ export interface Resource<T> {
   error: Error | null;
   loading: boolean;
   reload: () => void;
+  setData: (data: T) => void;
 }
 
 /** Carrega um recurso; `key` identifica a consulta e `intervalMs` liga o polling sequencial (sem sobreposição). */
@@ -17,11 +18,18 @@ export function useResource<T>(load: (signal: AbortSignal) => Promise<T>, key: s
   const [version, setVersion] = useState(0);
   const loadRef = useRef(load);
   loadRef.current = load;
+  const keyRef = useRef(key);
 
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    setState({ data: null, error: null, loading: true });
+    // Troca de chave descarta o dado antigo; reload mantém o dado e só limpa o erro (sem piscar a tela).
+    if (keyRef.current !== key) {
+      keyRef.current = key;
+      setState({ data: null, error: null, loading: true });
+    } else {
+      setState((s) => (s.data === null ? { data: null, error: null, loading: true } : s));
+    }
     const run = async () => {
       try {
         const data = await loadRef.current(controller.signal);
@@ -38,7 +46,9 @@ export function useResource<T>(load: (signal: AbortSignal) => Promise<T>, key: s
     };
   }, [key, intervalMs, version]);
 
-  return { ...state, reload: useCallback(() => setVersion((v) => v + 1), []) };
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const setData = useCallback((data: T) => setState({ data, error: null, loading: false }), []);
+  return { ...state, reload, setData };
 }
 
 /** Polling incremental de eventos (`after=<último seq>`); com `active` falso faz só a busca final. */
