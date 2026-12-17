@@ -39,7 +39,8 @@ describe('parseMessage', () => {
   });
 
   it('rejeita campo obrigatorio ausente', () => {
-    const { repository: _r, ...rest } = validMessage();
+    const rest: Record<string, unknown> = { ...validMessage() };
+    delete rest.repository;
     expect(parseMessage(JSON.stringify(rest)).ok).toBe(false);
   });
 

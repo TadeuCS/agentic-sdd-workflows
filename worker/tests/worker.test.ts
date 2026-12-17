@@ -130,7 +130,7 @@ describe('worker SQS -> orquestrador', () => {
   });
 
   it('readiness reflete a saude do poll: falso com SQS fora, verdadeiro depois de poll ok', async () => {
-    const sqs = fakeSqs([], { failReceives: 1 });
+    const sqs = fakeSqs([msg('r1')], { failReceives: 1 });
     let release!: () => void;
     const gate = new Promise<void>((r) => { release = r; });
     const { worker, health } = build(sqs, 'created', { sleep: () => gate });
@@ -176,7 +176,7 @@ describe('worker SQS -> orquestrador', () => {
 
   it('SIGTERM durante o backoff interrompe a espera', async () => {
     const sqs = fakeSqs([], { failReceives: 99 });
-    const { worker } = build(sqs, 'created', { sleep: () => new Promise(() => {}) });
+    const worker = createWorker({ sqs, queueUrl: 'q', waitTimeSeconds: 1, client: { createRun: async () => 'created' }, log: () => {}, health: createHealth({ staleMs: 1000 }), backoffMaxMs: 60000 });
     const running = worker.run();
     await until(() => sqs.receives.length === 1);
     await new Promise((r) => setTimeout(r, 10));
