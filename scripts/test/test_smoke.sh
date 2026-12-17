@@ -64,4 +64,4 @@ expect "--dry-run nao faz requisicoes" 0 bash "$SMOKE" --dry-run "http://127.0.0
 expect "recusa URL que nao e http" 2 bash "$SMOKE" "file:///etc/passwd"
 expect "rejeita argumento extra" 2 bash "$SMOKE" "http://127.0.0.1:1" extra
 
-[[ "$fails" == 0 ]] && echo "todos os testes passaram" || { echo "$fails falha(s)"; exit 1; }
+if [[ "$fails" == 0 ]]; then echo "todos os testes passaram"; else echo "$fails falha(s)"; exit 1; fi

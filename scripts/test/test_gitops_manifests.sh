@@ -26,4 +26,4 @@ for spec in "orchestrator/deployment.yaml:orchestrator" "worker/deployment.yaml:
 done
 
 
-[[ "$fails" == 0 ]] && echo "todos os testes passaram" || { echo "$fails falha(s)"; exit 1; }
+if [[ "$fails" == 0 ]]; then echo "todos os testes passaram"; else echo "$fails falha(s)"; exit 1; fi

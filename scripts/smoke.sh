@@ -18,7 +18,7 @@ trap 'rm -f "$tmp"' EXIT
 # http_check <nome> <status-esperado> <metodo> <caminho> [corpo-json]
 http_check() {
   local name=$1 want=$2 method=$3 path=$4 body=${5:-}
-  if [[ $dry -eq 1 ]]; then echo "+ curl -X $method $base$path ${body:+-d '$body'}  # espera $want"; return 0; fi
+  if [[ $dry -eq 1 ]]; then echo "+ curl -X $method $base$path ${body:+-d "$body"}  # espera $want"; return 0; fi
   local args=(-sS -m 10 -o "$tmp" -w '%{http_code}' -X "$method" -H 'Accept: application/json')
   [[ -n "$body" ]] && args+=(-H 'Content-Type: application/json' -H "Idempotency-Key: smoke-$$-$RANDOM" -d "$body")
   local got

@@ -52,4 +52,4 @@ expect "rejeita tag com caractere invalido" 2 bash "$BUMP" "$TMP/c.yaml" worker 
 expect "rejeita repo com caractere invalido" 2 bash "$BUMP" "$TMP/c.yaml" worker 'r/x y' abc1234
 
 
-[[ "$fails" == 0 ]] && echo "todos os testes passaram" || { echo "$fails falha(s)"; exit 1; }
+if [[ "$fails" == 0 ]]; then echo "todos os testes passaram"; else echo "$fails falha(s)"; exit 1; fi

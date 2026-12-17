@@ -18,4 +18,4 @@ got=0; bash "$PKG" --apagar >"$TMP/out" 2>&1 || got=$?
 check "rejeita argumento desconhecido (codigo 2)" "$([[ $got == 2 ]] && echo 0 || echo 1)"
 check "zip padrao do deploy coincide com o do empacotador" "$(grep -q 'build/github-webhook.zip' "$ROOT/scripts/deploy-lambda-localstack.sh" && echo 0 || echo 1)"
 
-[[ "$fails" == 0 ]] && echo "todos os testes passaram" || { echo "$fails falha(s)"; exit 1; }
+if [[ "$fails" == 0 ]]; then echo "todos os testes passaram"; else echo "$fails falha(s)"; exit 1; fi

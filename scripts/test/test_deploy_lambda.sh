@@ -61,4 +61,4 @@ expect "falha sem o zip" 2 env PATH="$TMP/bin:$PATH" STUB_LOG="$TMP/log" LAMBDA_
 expect "falha sem o segredo do webhook" 2 env -u GITHUB_WEBHOOK_SECRET PATH="$TMP/bin:$PATH" STUB_LOG="$TMP/log" LAMBDA_ZIP="$TMP/fn.zip" bash "$DEPLOY"
 expect "rejeita argumento desconhecido" 2 run_deploy --apagar-tudo
 
-[[ "$fails" == 0 ]] && echo "todos os testes passaram" || { echo "$fails falha(s)"; exit 1; }
+if [[ "$fails" == 0 ]]; then echo "todos os testes passaram"; else echo "$fails falha(s)"; exit 1; fi
