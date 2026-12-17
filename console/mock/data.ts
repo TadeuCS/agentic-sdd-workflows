@@ -37,7 +37,7 @@ function makeRun(id: string, title: string, statuses: StageStatus[], minutesAgo:
   return {
     id,
     title,
-    specPath: `docs/specs/${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md`,
+    specPath: `docs/specs/${title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md`,
     status,
     currentStage: active?.name ?? null,
     createdAt: at(minutesAgo),

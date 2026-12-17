@@ -99,7 +99,7 @@ th, td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--border
 .pipeline__link { stroke: var(--border); stroke-width: 3; }
 .pipeline__node rect { fill: var(--bg); stroke: var(--muted); stroke-width: 2; }
 .pipeline__name { fill: var(--text); font: 700 15px ui-monospace, Menlo, monospace; }
-.pipeline__status, .pipeline__attempt { fill: var(--muted); font: 11px system-ui, sans-serif; }
+.pipeline__status, .pipeline__attempt { fill: var(--muted); font: 10px system-ui, sans-serif; }
 .pipeline__node--SUCCEEDED rect, .pipeline__node--APPROVED rect { stroke: var(--ok); }
 .pipeline__node--RUNNING rect { stroke: var(--accent); stroke-dasharray: 6 3; }
 .pipeline__node--AWAITING_APPROVAL rect { stroke: var(--warn); stroke-width: 3; }

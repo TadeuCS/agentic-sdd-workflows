@@ -2,9 +2,9 @@ import type { Stage } from '../api/types.ts';
 import { statusLabel } from '../labels.ts';
 
 // Grade em "serpentina": 3 nós na primeira linha (esq. -> dir.) e 3 na segunda (dir. -> esq.).
-const W = 100;
+const W = 108;
 const H = 60;
-const COLUMNS = [10, 130, 250];
+const COLUMNS = [4, 126, 248];
 const ROWS = [14, 110];
 
 function position(index: number): { x: number; y: number } {
