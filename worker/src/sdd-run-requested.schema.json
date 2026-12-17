@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-sdd-workflows.local/contracts/sdd-run-requested.schema.json",
+  "title": "sdd.run.requested (C3)",
+  "description": "Mensagem SQS publicada pela Lambda github-webhook e consumida pelo worker. Fila sdd-run-requests, DLQ sdd-run-requests-dlq (maxReceiveCount 3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "version", "deliveryId", "repository", "title", "specPath", "requestedAt"],
+  "properties": {
+    "type": {
+      "const": "sdd.run.requested"
+    },
+    "version": {
+      "const": 1
+    },
+    "deliveryId": {
+      "type": "string",
+      "description": "Valor de X-GitHub-Delivery."
+    },
+    "repository": {
+      "type": "string",
+      "description": "owner/name"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "specPath": {
+      "type": "string",
+      "pattern": "^docs/specs/[a-z0-9-]+\\.md$"
+    },
+    "requestedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
