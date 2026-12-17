@@ -1,0 +1,18 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orchestrator-ingress
+  namespace: sdd
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: sdd-orchestrator}
+  policyTypes: [Ingress]
+  ingress:
+    # So o worker (cria runs) e o console (proxy /api, pods do Knative) falam com o orquestrador.
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: sdd-worker}
+        - podSelector:
+            matchLabels: {serving.knative.dev/service: console}
+      ports:
+        - {protocol: TCP, port: 8080}

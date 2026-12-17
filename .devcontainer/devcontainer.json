@@ -1,0 +1,25 @@
+{
+  "name": "agentic-sdd-workflows",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
+    "ghcr.io/devcontainers/features/aws-cli:1": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "ms-azuretools.vscode-docker",
+        "redhat.vscode-yaml",
+        "sonarsource.sonarlint-vscode"
+      ]
+    }
+  },
+  "forwardPorts": [8080, 3000, 4566],
+  "portsAttributes": {
+    "8080": {"label": "orchestrator"},
+    "3000": {"label": "console"},
+    "4566": {"label": "localstack"}
+  }
+}

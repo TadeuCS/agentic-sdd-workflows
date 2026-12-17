@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: sdd
+  labels: {app.kubernetes.io/name: sdd-worker, app.kubernetes.io/part-of: agentic-sdd-workflows}
+spec:
+  # replicas: 0 -> quem decide e o KEDA (ScaledObject, minReplicaCount 0). O ArgoCD ignora spec.replicas
+  # porque o Deployment e gerenciado pelo ScaledObject (ver ignoreDifferences na Application).
+  replicas: 0
+  selector:
+    matchLabels: {app.kubernetes.io/name: sdd-worker}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: sdd-worker, app.kubernetes.io/part-of: agentic-sdd-workflows}
+    spec:
+      serviceAccountName: sdd-worker
+      # > HTTP_TIMEOUT_MS (10 s): o worker termina a mensagem em curso no SIGTERM antes de sair.
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: worker
+          image: registry.example.com/sdd/worker:0.1.0 # a tag e atualizada pelo job gitops
+          ports:
+            - {name: health, containerPort: 8081}
+          env:
+            - {name: SQS_QUEUE_URL, value: "https://sqs.us-east-1.amazonaws.com/123456789012/sdd-run-requests"}
+            - {name: ORCHESTRATOR_BASE_URL, value: "http://orchestrator:8080"}
+            - {name: AWS_REGION, value: us-east-1}
+            - {name: HEALTH_PORT, value: "8081"}
+            - {name: HEALTH_HOST, value: "0.0.0.0"}
+            - {name: HTTP_TIMEOUT_MS, value: "10000"}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+          startupProbe:
+            httpGet: {path: /healthz, port: health}
+            periodSeconds: 2
+            failureThreshold: 15
+          # Vivo = processo respondendo. Fila fora do ar NAO reinicia o pod (reiniciar nao conserta SQS).
+          livenessProbe:
+            httpGet: {path: /healthz, port: health}
+            periodSeconds: 20
+            failureThreshold: 3
+          # Pronto = ultimo ReceiveMessage ok e recente.
+          readinessProbe:
+            httpGet: {path: /readyz, port: health}
+            periodSeconds: 10
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 32Mi}}

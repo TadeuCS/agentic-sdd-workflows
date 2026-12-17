@@ -1,0 +1,9 @@
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: sdd-sqs-auth
+  namespace: sdd
+spec:
+  # Identidade do pod/operador (IRSA); nenhuma chave estatica no cluster. Requer KEDA >= 2.15.
+  podIdentity:
+    provider: aws

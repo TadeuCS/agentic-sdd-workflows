@@ -1,0 +1,131 @@
+# Stack local do agentic-sdd-workflows. Veja README.md e .env.example.
+# Subir:  cp .env.example .env && docker compose up -d --build
+# Console: docker compose --profile ui up -d    |    Projeto 3: docker compose --profile brain up -d
+# Validar sem subir nada: docker compose --env-file .env.example config -q
+
+services:
+  orchestrator:
+    build:
+      context: ./orchestrator
+    image: sdd-orchestrator:local
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      HOST: 0.0.0.0 # dentro do container; o host so enxerga 127.0.0.1 (ver ports)
+      PORT: "8080"
+      DATA_DIR: /data
+      ARTIFACTS_DIR: /data/artifacts
+      MAX_CONCURRENT_RUNS: ${MAX_CONCURRENT_RUNS:-2}
+      CONSOLE_ORIGIN: ${CONSOLE_ORIGIN:-}
+      PROJECT_BRAIN_BASE_URL: ${PROJECT_BRAIN_BASE_URL:-}
+    ports:
+      - "127.0.0.1:${ORCHESTRATOR_PORT:-8080}:8080"
+    volumes:
+      - orchestrator_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks: [sdd-net]
+
+  localstack:
+    image: localstack/localstack:3.8.1
+    restart: unless-stopped
+    mem_limit: 768m
+    environment:
+      SERVICES: sqs,lambda,iam,logs
+      DEFAULT_REGION: ${AWS_REGION:-us-east-1}
+    ports:
+      - "127.0.0.1:${LOCALSTACK_PORT:-4566}:4566"
+    volumes:
+      - localstack_data:/var/lib/localstack
+      - ./localstack/init/ready.d/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+    # Saudavel so depois dos scripts de ready.d terminarem (filas criadas).
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:4566/_localstack/init/ready | grep -Eq '\"READY\": ?true'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [sdd-net]
+
+  worker:
+    build:
+      context: ./worker
+    image: sdd-worker:local
+    restart: unless-stopped
+    mem_limit: 192m
+    # Maior que HTTP_TIMEOUT_MS (10 s): o worker termina a mensagem em curso no SIGTERM.
+    stop_grace_period: 30s
+    environment:
+      SQS_QUEUE_URL: http://localstack:4566/000000000000/sdd-run-requests
+      ORCHESTRATOR_BASE_URL: http://orchestrator:8080
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?defina AWS_ACCESS_KEY_ID no .env (valor de dev)}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?defina AWS_SECRET_ACCESS_KEY no .env (valor de dev)}
+      HEALTH_PORT: "8081"
+      HEALTH_HOST: 0.0.0.0
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    # Readiness: so e saudavel se o ultimo ReceiveMessage deu certo (fila acessivel).
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/readyz"]
+      interval: 15s
+      timeout: 3s
+      retries: 4
+      start_period: 20s
+    networks: [sdd-net]
+
+  # Profile "ui": nginx servindo o build do console e fazendo proxy de /api para o orquestrador.
+  console:
+    profiles: ["ui"]
+    build:
+      context: ./console
+    image: sdd-console:local
+    restart: unless-stopped
+    mem_limit: 64m
+    ports:
+      - "127.0.0.1:${CONSOLE_PORT:-3000}:8080"
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    networks: [sdd-net]
+
+  # Profile "brain": API de regras de negocio do Projeto 3 (rag_graph_engine), construida do repo dele.
+  # Use PROJECT_BRAIN_BASE_URL=http://rag-engine:8000 no .env para o orquestrador consulta-la.
+  rag-engine:
+    profiles: ["brain"]
+    build:
+      context: ${RAG_ENGINE_CONTEXT:-../rag_graph_engine}
+    image: ${RAG_ENGINE_IMAGE:-rag-graph-engine:local}
+    restart: unless-stopped
+    mem_limit: 256m
+    ports:
+      - "127.0.0.1:${RAG_ENGINE_PORT:-8000}:8000"
+    # A API do Projeto 3 nao tem /healthz: /graph responde 200 quando o indice carregou.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/graph', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks: [sdd-net]
+
+volumes:
+  orchestrator_data:
+  localstack_data:
+
+networks:
+  sdd-net:
+    driver: bridge

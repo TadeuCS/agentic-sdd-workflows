@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "project-brain": {
+      "command": "node",
+      "args": ["mcp-project-brain/dist/index.js"],
+      "env": {
+        "PROJECT_BRAIN_BASE_URL": "http://127.0.0.1:8000",
+        "PROJECT_BRAIN_ALLOWED_HOSTS": "127.0.0.1,localhost,rag-engine"
+      }
+    }
+  }
+}

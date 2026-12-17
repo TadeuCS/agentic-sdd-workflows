@@ -1,0 +1,154 @@
+# Pipeline GitLab: build -> test -> sast -> package -> gitops (ArgoCD sincroniza no Rancher).
+# Variaveis (Settings > CI/CD): CI_REGISTRY_* (automaticas), GITOPS_REPO_URL,
+# GITOPS_DEPLOY_TOKEN (obrigatoriamente masked e protected), SONAR_HOST_URL e SONAR_TOKEN (opcionais).
+# Tags de imagem do Docker Hub nao puderam ser conferidas com `docker manifest inspect` (HTTP 429 na
+# criacao): confirme-as no primeiro pipeline. As demais (ghcr.io) foram verificadas.
+stages: [build, test, sast, package, gitops]
+
+# Evita pipeline duplicado (branch + merge request): com MR aberto, so o pipeline de MR roda.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+default:
+  interruptible: true
+
+variables:
+  NODE_IMAGE: "node:22.22.2-alpine"
+  IMAGE_BASE: "$CI_REGISTRY_IMAGE"
+
+.node:
+  image: node:22.22.2-alpine
+  cache:
+    key: npm-$CI_COMMIT_REF_SLUG
+    paths: [.npm/]
+  before_script:
+    - npm config set cache "$CI_PROJECT_DIR/.npm"
+    - cd "$PACKAGE"
+
+build:
+  extends: .node
+  stage: build
+  parallel:
+    matrix:
+      - PACKAGE: [orchestrator, mcp-project-brain, console, worker, lambda/github-webhook]
+  script:
+    - npm ci --no-audit --no-fund
+    - npm run build
+
+test:
+  extends: .node
+  stage: test
+  parallel:
+    matrix:
+      - PACKAGE: [orchestrator, mcp-project-brain, console, worker, lambda/github-webhook]
+  script:
+    - npm ci --no-audit --no-fund
+    - npm run lint
+    - npm run test:coverage
+  coverage: '/All files[^|]*\|[^|]*\|[^|]*\|[^|]*\|\s*([\d.]+)/'
+  artifacts:
+    when: always
+    paths: ["$PACKAGE/coverage/lcov.info"]
+    expire_in: 1 week
+
+infra-tests:
+  stage: test
+  image: python:3.12.8-slim
+  script:
+    - pip install --quiet --no-cache-dir pyyaml
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends curl >/dev/null
+    - python -m unittest discover -s tests -p 'test_*.py' -v
+    - for t in scripts/test/test_*.sh; do bash "$t"; done
+
+manifests:
+  stage: test
+  image:
+    name: ghcr.io/yannh/kubeconform:v0.8.0-alpine
+    entrypoint: [""]
+  script:
+    - >
+      /kubeconform -strict -summary -kubernetes-version 1.30.0 -schema-location default
+      -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+      deploy
+
+shellcheck:
+  stage: test
+  image: node:22.22.2-alpine
+  script:
+    - apk add --no-cache shellcheck
+    - shellcheck -x scripts/*.sh scripts/test/*.sh localstack/init/ready.d/init-aws.sh
+
+hadolint:
+  stage: test
+  image:
+    name: ghcr.io/hadolint/hadolint:v2.14.0-alpine
+    entrypoint: [""]
+  script:
+    - for d in orchestrator worker console mcp-project-brain; do hadolint "$d/Dockerfile"; done
+
+semgrep:
+  stage: sast
+  image: semgrep/semgrep:1.97.0
+  script: [semgrep scan --config p/typescript --config p/secrets --config p/dockerfile --error .]
+
+gitleaks:
+  stage: sast
+  image:
+    name: zricethezav/gitleaks:v8.21.2
+    entrypoint: [""]
+  script: [gitleaks detect --source . --no-banner --redact --no-git]
+
+sonarqube:
+  stage: sast
+  image:
+    name: sonarsource/sonar-scanner-cli:11.2
+    entrypoint: [""]
+  rules:
+    - if: $SONAR_HOST_URL && $SONAR_TOKEN # opcional: so roda se configurado
+  script: [sonar-scanner -Dsonar.host.url="$SONAR_HOST_URL" -Dsonar.token="$SONAR_TOKEN"]
+  allow_failure: true
+
+# Publica no registry do GitLab (e o unico job que faz push de imagem): so na branch default ou em tag.
+package:
+  stage: package
+  image: docker:27.3.1
+  services: ["docker:27.3.1-dind"]
+  interruptible: false
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  parallel:
+    matrix:
+      - COMPONENT: [orchestrator, worker, console]
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -t "$IMAGE_BASE/$COMPONENT:$CI_COMMIT_SHORT_SHA" "$COMPONENT"
+    - docker push "$IMAGE_BASE/$COMPONENT:$CI_COMMIT_SHORT_SHA"
+
+# Atualiza a tag das imagens no repositorio GitOps; o ArgoCD detecta o commit e sincroniza.
+gitops:
+  stage: gitops
+  image: node:22.22.2-alpine
+  interruptible: false
+  needs: [package]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  resource_group: gitops
+  script:
+    - apk add --no-cache git bash
+    - git clone "https://gitops:${GITOPS_DEPLOY_TOKEN}@${GITOPS_REPO_URL#https://}" gitops
+    - bash scripts/gitops-bump-tag.sh gitops/deploy/orchestrator/deployment.yaml orchestrator "$IMAGE_BASE/orchestrator" "$CI_COMMIT_SHORT_SHA"
+    - bash scripts/gitops-bump-tag.sh gitops/deploy/worker/deployment.yaml worker "$IMAGE_BASE/worker" "$CI_COMMIT_SHORT_SHA"
+    - bash scripts/gitops-bump-tag.sh gitops/deploy/console/knative-service.yaml console "$IMAGE_BASE/console" "$CI_COMMIT_SHORT_SHA"
+    - cd gitops
+    - git config user.email "ci@example.invalid" && git config user.name "ci"
+    # Tags ja atualizadas (reexecucao do job): sem diff, sem commit, job verde.
+    - 'git diff --quiet || { git commit -am "chore(deploy): sdd images $CI_COMMIT_SHORT_SHA" && git push; }'

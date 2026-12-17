@@ -1,0 +1,40 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: console
+  namespace: sdd
+  labels: {app.kubernetes.io/name: sdd-console, app.kubernetes.io/part-of: agentic-sdd-workflows}
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/min-scale: "0" # scale-to-zero: sem trafego, nenhum pod
+        autoscaling.knative.dev/max-scale: "3"
+    spec:
+      containerConcurrency: 50
+      timeoutSeconds: 60
+      containers:
+        - name: console
+          image: registry.example.com/sdd/console:0.1.0 # a tag e atualizada pelo job gitops
+          ports:
+            - containerPort: 8080
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 101
+            capabilities: {drop: [ALL]}
+          # nginx grava temporarios em /tmp (requer a feature kubernetes.podspec-volumes-emptydir do Knative).
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+          readinessProbe:
+            httpGet: {path: /healthz}
+          livenessProbe:
+            httpGet: {path: /healthz}
+            periodSeconds: 20
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 32Mi}

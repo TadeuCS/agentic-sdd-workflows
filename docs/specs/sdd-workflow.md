@@ -106,7 +106,7 @@ Base `/api/v1`, JSON camelCase. Erros: `{ "error": string, "code": string, "trac
 - Um run por vez por worker; concorrência do motor configurável (`MAX_CONCURRENT_RUNS`, default 2).
 
 ### C3 — Mensagem SQS `sdd.run.requested` (`contracts/sdd-run-requested.schema.json`)
-`{ "type": "sdd.run.requested", "version": 1, "deliveryId": string (X-GitHub-Delivery), "repository": string ("owner/name"), "title": string (1–120), "specPath": string (mesma regex do C1), "requestedAt": ISO-8601 }`. `additionalProperties: false`. Fila `sdd-run-requests` + DLQ `sdd-run-requests-dlq` (`maxReceiveCount` 3).
+`{ "type": "sdd.run.requested", "version": 1, "deliveryId": string UUID (X-GitHub-Delivery), "repository": string ("owner/name"), "title": string (1–120), "specPath": string (mesma regex do C1), "requestedAt": ISO-8601 }`. `additionalProperties: false`. Fila `sdd-run-requests` + DLQ `sdd-run-requests-dlq` (`maxReceiveCount` 3).
 
 ### C4 — Tools do MCP `mcp-project-brain` (stdio)
 Configuração por env: `PROJECT_BRAIN_BASE_URL` (default `http://127.0.0.1:8000`), `PROJECT_BRAIN_ALLOWED_HOSTS` (default `127.0.0.1,localhost,rag-engine`), `PROJECT_BRAIN_TIMEOUT_MS` (default 5000). Só `http:`/`https:`; host fora da allowlist → erro na inicialização (anti-SSRF). Resposta > 1 MB → erro.
