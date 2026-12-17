@@ -17,7 +17,7 @@ spec:
     namespace: sdd
   syncPolicy:
     automated: {prune: true, selfHeal: true}
-    syncOptions: [CreateNamespace=true]
+    syncOptions: [CreateNamespace=true, RespectIgnoreDifferences=true]
   ignoreDifferences:
     # O KEDA controla o numero de replicas do worker; sem isso o selfHeal brigaria com o ScaledObject.
     - group: apps

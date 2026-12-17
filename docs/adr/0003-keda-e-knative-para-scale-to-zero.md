@@ -29,4 +29,4 @@ O worker é um Deployment com `replicas: 0` controlado por um KEDA `ScaledObject
 ### Negativas / Riscos e Mitigações
 - Cold start do console e do worker -> aceitável para a demo; `cooldownPeriod` de 300 s reduz o vaivém.
 - Exige KEDA >= 2.15 e Knative Serving no cluster -> documentado; não verificado em cluster real.
-- ArgoCD brigaria com o KEDA pelo `spec.replicas` -> `ignoreDifferences` na Application.
+- ArgoCD brigaria com o KEDA pelo `spec.replicas` -> `ignoreDifferences` na Application, com `RespectIgnoreDifferences=true` em `syncOptions` para que o sync (e não só o diff) também ignore o campo.

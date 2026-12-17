@@ -75,7 +75,7 @@ jobs:
       - name: kubeconform
         run: >
           docker run --rm -v "$PWD/deploy:/deploy:ro" ghcr.io/yannh/kubeconform:v0.8.0-alpine
-          /kubeconform -strict -summary -kubernetes-version 1.30.0 -schema-location default
+          -strict -summary -kubernetes-version 1.30.0 -schema-location default
           -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
           /deploy
       - name: actionlint

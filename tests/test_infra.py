@@ -404,6 +404,21 @@ class GithubWorkflowTest(unittest.TestCase):
         """Nenhum run: interpola github.event.* ou head_ref (injecao de script)."""
         self.assertNotRegex(self.text, r"\$\{\{\s*github\.(event|head_ref)")
 
+    def test_should_not_repeat_image_entrypoint_in_docker_run(self):
+        """Imagens com ENTRYPOINT proprio nao repetem o binario no comando (ex.: /kubeconform)."""
+        for job_name, job in self.doc["jobs"].items():
+            for step in job["steps"]:
+                run = " ".join(step.get("run", "").split())
+                for binary in re.findall(r"yannh/kubeconform\S*\s+(\S+)", run):
+                    self.assertTrue(binary.startswith("-"), f"{job_name}: entrypoint duplicado ({binary})")
+
+
+class ArgoApplicationTest(unittest.TestCase):
+    def test_should_respect_ignored_differences_in_argocd_sync(self):
+        """RespectIgnoreDifferences=true evita que o sync desfaca o replicas controlado pelo KEDA."""
+        app = load("deploy/argocd/application.yaml")
+        self.assertIn("RespectIgnoreDifferences=true", app["spec"]["syncPolicy"]["syncOptions"])
+
 
 class GitlabCiTest(unittest.TestCase):
     @classmethod
