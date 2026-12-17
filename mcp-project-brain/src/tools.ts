@@ -30,8 +30,8 @@ const searchOutput = {
 };
 
 const subgraphOutput = {
-  nodes: z.array(z.record(z.unknown())),
-  edges: z.array(z.record(z.unknown())),
+  nodes: z.array(z.record(z.string(), z.unknown())),
+  edges: z.array(z.record(z.string(), z.unknown())),
 };
 
 function failure(err: unknown): CallToolResult {

@@ -23,8 +23,8 @@ const searchSchema = z.object({
 });
 
 const graphSchema = z.object({
-  nodes: z.array(z.record(z.unknown())),
-  edges: z.array(z.record(z.unknown())),
+  nodes: z.array(z.record(z.string(), z.unknown())),
+  edges: z.array(z.record(z.string(), z.unknown())),
 });
 
 export interface SearchResult {
