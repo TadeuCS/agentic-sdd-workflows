@@ -58,7 +58,7 @@ const intParam = (min: number, max: number, fallback: number) =>
 const listQuery = z.object({ status: z.enum(RUN_STATUSES).optional(), limit: intParam(1, 100, 20) });
 const eventsQuery = z.object({ after: intParam(0, Number.MAX_SAFE_INTEGER, 0), limit: intParam(1, 500, 100) });
 
-function parse<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, value: unknown): T {
+function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (result.success) return result.data;
   const issue = result.error.issues[0]!;
