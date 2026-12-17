@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestrator
+  namespace: sdd
+  labels: {app.kubernetes.io/name: sdd-orchestrator, app.kubernetes.io/part-of: agentic-sdd-workflows}
+spec:
+  # 1 replica: o store de runs e em memoria (+ JSONL). Mais replicas exigem store compartilhado (backlog, ADR 0001).
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: sdd-orchestrator}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: sdd-orchestrator, app.kubernetes.io/part-of: agentic-sdd-workflows}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: orchestrator
+          image: registry.example.com/sdd/orchestrator:0.1.0 # a tag e atualizada pelo job gitops
+          ports:
+            - {name: http, containerPort: 8080}
+          env:
+            - {name: HOST, value: "0.0.0.0"}
+            - {name: PORT, value: "8080"}
+            - {name: DATA_DIR, value: /data}
+            - {name: ARTIFACTS_DIR, value: /data/artifacts}
+            - {name: MAX_CONCURRENT_RUNS, value: "2"}
+            # Descomente para consultar as regras de negocio do Projeto 3 (host da allowlist do cluster).
+            # - {name: PROJECT_BRAIN_BASE_URL, value: "http://rag-engine:8000"}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+          # Sem dependencias externas no caminho critico: o mesmo endpoint serve vivo e pronto.
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 2
+            failureThreshold: 15
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+            failureThreshold: 3
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - {name: data, emptyDir: {sizeLimit: 256Mi}}
+        - {name: tmp, emptyDir: {sizeLimit: 32Mi}}
