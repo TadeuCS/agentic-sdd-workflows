@@ -64,6 +64,16 @@ describe('contrato do mock contra contracts/orchestrator-api.yaml', () => {
     expect((json as { replicas: { min: number } }).replicas.min).toBe(0);
   });
 
+  it('getWorkers com réplicas ativas valida cada worker (status e currentRunId)', async () => {
+    const fixed = createMockServer({ now: () => 15_000 });
+    await new Promise<void>((resolve) => fixed.listen(0, '127.0.0.1', resolve));
+    const port = (fixed.address() as AddressInfo).port;
+    const json = (await (await fetch(`http://127.0.0.1:${port}/api/v1/workers`)).json()) as { workers: unknown[] };
+    await new Promise<void>((resolve) => fixed.close(() => resolve()));
+    expect(json.workers.length).toBeGreaterThan(0);
+    expectConforms('/api/v1/workers', 'get', 200, json);
+  });
+
   it('getHealth devolve ok', async () => {
     const { json } = await call('GET', '/healthz');
     expectConforms('/healthz', 'get', 200, json);

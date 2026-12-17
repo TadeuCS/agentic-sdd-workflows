@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
 import { parse } from 'yaml';
 
 type Schema = Record<string, unknown>;
 export type Spec = { paths: Record<string, Record<string, Schema>>; components: { schemas: Record<string, Schema> } };
 
 export function loadSpec(): Spec {
-  const url = new URL('../../contracts/orchestrator-api.yaml', import.meta.url);
-  return parse(readFileSync(url, 'utf8')) as Spec;
+  // Os testes rodam com cwd = console/ (vitest); o contrato fica na raiz do repositório.
+  return parse(readFileSync(resolvePath(process.cwd(), '../contracts/orchestrator-api.yaml'), 'utf8')) as Spec;
 }
 
 function resolve(spec: Spec, schema: Schema): Schema {
