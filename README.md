@@ -156,6 +156,8 @@ Medição local de 2026-12-17 (SHA `d29e130`), reproduzível com `npm run test:c
 - Tags de imagem do Docker Hub usadas nos jobs do GitLab (`docker`, `python`, `semgrep`, `gitleaks`,
   `sonar-scanner`) não puderam ser conferidas com `docker manifest inspect` (HTTP 429 do Docker Hub);
   confirme no primeiro pipeline.
+- A Lambda é publicada no LocalStack com o runtime `nodejs20.x` (a imagem `3.8.1` não aceita `nodejs22.x`); o pacote
+  declara `engines.node >=22` e o código compila para ES2022, compatível com os dois. Na AWS real use `nodejs22.x`.
 - O healthcheck do LocalStack (`/_localstack/init/ready`) e a imagem `localstack/localstack:3.8.1` não foram
   executados aqui.
 - Executores reais de agentes (`ClaudeCodeStepExecutor`) e a Multica são apenas esqueletos documentados.

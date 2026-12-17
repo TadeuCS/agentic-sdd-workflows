@@ -44,6 +44,8 @@ if [[ $dry -eq 0 ]]; then queue_url=$(awsl sqs get-queue-url --queue-name "$queu
 env_json="Variables={GITHUB_WEBHOOK_SECRET=${GITHUB_WEBHOOK_SECRET:-<segredo>},SQS_QUEUE_URL=$queue_url,AWS_ENDPOINT_URL=http://localhost.localstack.cloud:4566}"
 env_print="Variables={GITHUB_WEBHOOK_SECRET=<segredo>,SQS_QUEUE_URL=$queue_url,AWS_ENDPOINT_URL=http://localhost.localstack.cloud:4566}"
 
+# LocalStack 3.8.1 nao aceita nodejs22.x (enum so vai ate nodejs20.x); o bundle (ES2022) roda em Node 20 e 22.
+# Ao subir a imagem do LocalStack, volte para nodejs22.x e atualize LOCALSTACK_RUNTIMES em tests/test_infra.py.
 exists=0
 if [[ $dry -eq 0 ]] && awsl lambda get-function --function-name "$function_name" >/dev/null 2>&1; then exists=1; fi
 
@@ -53,10 +55,10 @@ if [[ $exists -eq 1 ]]; then
   step lambda update-function-configuration --function-name "$function_name" --environment "$env_json"
 else
   if [[ $dry -eq 1 ]]; then
-    step lambda create-function --function-name "$function_name" --runtime nodejs22.x --handler dist/index.handler \
+    step lambda create-function --function-name "$function_name" --runtime nodejs20.x --handler dist/index.handler \
       --role "$role" --zip-file "fileb://$zip" --timeout 10 --memory-size 256 --environment "$env_print"
   else
-    step lambda create-function --function-name "$function_name" --runtime nodejs22.x --handler dist/index.handler \
+    step lambda create-function --function-name "$function_name" --runtime nodejs20.x --handler dist/index.handler \
       --role "$role" --zip-file "fileb://$zip" --timeout 10 --memory-size 256 --environment "$env_json"
   fi
 fi

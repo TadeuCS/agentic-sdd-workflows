@@ -391,6 +391,22 @@ class GithubWorkflowTest(unittest.TestCase):
         self.assertIn("scripts/deploy-lambda-localstack.sh", run_text)
         self.assertIn("scripts/package-lambda.sh", run_text)
 
+    # Enum de runtimes aceito pelo CreateFunction do LocalStack, copiado do erro do CI (run 50084974366).
+    LOCALSTACK_RUNTIMES = {
+        "3.8.1": {"nodejs20.x", "nodejs18.x", "nodejs16.x", "provided.al2023", "provided.al2", "python3.12",
+                  "python3.11", "python3.10", "python3.9", "python3.8", "java21", "java17", "java11",
+                  "java8.al2", "dotnet8", "dotnet6", "ruby3.3", "ruby3.2"},
+    }
+
+    def test_should_use_a_lambda_runtime_accepted_by_the_pinned_localstack(self):
+        """O runtime do create-function precisa estar na lista aceita pela versao do LocalStack fixada."""
+        version = self.doc["jobs"]["deploy-localstack"]["services"]["localstack"]["image"].split(":")[1]
+        self.assertIn(version, self.LOCALSTACK_RUNTIMES, "nova versao do LocalStack: registre os runtimes aceitos")
+        script = (ROOT / "scripts" / "deploy-lambda-localstack.sh").read_text()
+        runtimes = set(re.findall(r"--runtime\s+\"?([\w.]+)", script))
+        self.assertTrue(runtimes, "create-function sem --runtime")
+        self.assertLessEqual(runtimes, self.LOCALSTACK_RUNTIMES[version])
+
     def test_should_keep_rancher_deploy_disabled(self):
         """deploy-rancher fica desligado por padrao (so roda com RANCHER_DEPLOY_ENABLED == 'true')."""
         job = self.doc["jobs"]["deploy-rancher"]
