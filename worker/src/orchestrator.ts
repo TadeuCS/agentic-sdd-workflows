@@ -1,8 +1,13 @@
-import type { SddRunRequested } from './validate.js';
+/** Subconjunto da mensagem C3 usado no POST /runs (sem acoplar este modulo ao validador/ajv). */
+export interface RunRequest {
+  deliveryId: string;
+  title: string;
+  specPath: string;
+}
 
 export type Outcome = 'created' | 'poison' | 'retry';
 export interface OrchestratorClient {
-  createRun(message: SddRunRequested): Promise<Outcome>;
+  createRun(message: RunRequest): Promise<Outcome>;
 }
 
 /**

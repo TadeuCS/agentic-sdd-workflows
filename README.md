@@ -50,6 +50,13 @@ Para o orquestrador consultar as regras de negócio do Projeto 3, suba o profile
 e defina `PROJECT_BRAIN_BASE_URL=http://rag-engine:8000` no `.env`. Sem isso a etapa `PLAN` registra um
 evento `WARN` e segue com a lista de regras vazia.
 
+### MCP `project-brain` no Claude Code
+
+O `.mcp.json` da raiz registra o `mcp-project-brain` (stdio, sem segredos) com allowlist de hosts
+(`PROJECT_BRAIN_ALLOWED_HOSTS`). Antes de abrir o Claude Code, gere o `dist/`:
+`npm ci && npm run build` dentro de `mcp-project-brain/` (via Docker, como na seção de testes). A API do
+Projeto 3 precisa estar em `http://127.0.0.1:8000` (profile `brain`).
+
 ### Portas (todas ligadas somente em `127.0.0.1`)
 
 | Serviço | Porta no host (padrão) | Variável |
